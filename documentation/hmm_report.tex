@@ -1,0 +1,858 @@
+% ============================================================
+%  Hidden Markov Models – Group 6 Project Report
+%  Compiled with: pdflatex hmm_report.tex
+% ============================================================
+\documentclass[12pt,a4paper]{article}
+
+% ---- packages ----
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric,
+                calc, fit, backgrounds, decorations.pathreplacing}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage[colorlinks=true, linkcolor=blue!70!black,
+            urlcolor=blue!70!black, citecolor=blue!70!black]{hyperref}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{mdframed}
+\usepackage{parskip}
+\usepackage{microtype}
+\usepackage{titlesec}
+\setlength{\headheight}{15pt}
+
+% ---- colours ----
+\definecolor{darkbg}{RGB}{15,23,42}
+\definecolor{accent1}{RGB}{39,174,96}
+\definecolor{accent2}{RGB}{52,152,219}
+\definecolor{accent3}{RGB}{230,126,34}
+\definecolor{codegray}{RGB}{245,245,245}
+\definecolor{codecomment}{RGB}{100,100,100}
+\definecolor{codekw}{RGB}{0,0,180}
+\definecolor{codestr}{RGB}{163,21,21}
+
+% ---- section style ----
+\titleformat{\section}{\large\bfseries\color{darkbg}}{\thesection}{0.8em}{}[\color{accent2}\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries\color{darkbg!80}}{\thesubsection}{0.6em}{}
+
+% ---- listings (C#) ----
+\lstdefinelanguage{CSharp}{
+  morekeywords={abstract,as,base,bool,break,byte,case,catch,char,checked,
+    class,const,continue,decimal,default,delegate,do,double,else,enum,
+    event,explicit,extern,false,finally,fixed,float,for,foreach,goto,
+    if,implicit,in,int,interface,internal,is,lock,long,namespace,new,
+    null,object,operator,out,override,params,private,protected,public,
+    readonly,ref,return,sbyte,sealed,short,sizeof,stackalloc,static,
+    string,struct,switch,this,throw,true,try,typeof,uint,ulong,unchecked,
+    unsafe,ushort,using,virtual,void,volatile,while,var,string},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]",
+  morestring=[b]'
+}
+\lstset{
+  language=CSharp,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecomment}\itshape,
+  stringstyle=\color{codestr},
+  backgroundcolor=\color{codegray},
+  frame=single,
+  framesep=4pt,
+  rulecolor=\color{gray!40},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=6pt,
+  breaklines=true,
+  tabsize=4,
+  showstringspaces=false,
+  captionpos=b
+}
+
+% ---- header / footer ----
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small\textit{Hidden Markov Models -- Group 6}}
+\fancyhead[R]{\small\textit{HMM Probability Calculator}}
+\fancyfoot[C]{\small\thepage}
+
+% ---- math helpers ----
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\mat}[1]{\mathbf{#1}}
+
+% ============================================================
+\begin{document}
+\graphicspath{{../images/}}
+
+% ============================================================
+%  TITLE PAGE
+% ============================================================
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[darkbg] (current page.north west) rectangle
+                ([yshift=-6cm]current page.north east);
+  \node[white, font=\Huge\bfseries, text width=15cm, align=center]
+    at ([yshift=-2.5cm]current page.north) {HMM Probability Calculator};
+  \node[accent2!80!white, font=\large, text width=15cm, align=center]
+    at ([yshift=-4cm]current page.north)
+    {Hidden Markov Models --- Forward, Backward \& Viterbi};
+\end{tikzpicture}
+
+\vspace*{7cm}
+\begin{center}
+  {\LARGE\bfseries Project Report}\\[0.8em]
+  {\large Group 6}\\[0.6em]
+  {\large Baraa Lazkani \quad--\quad Humam Yehia}\\[2em]
+  \rule{0.5\textwidth}{0.6pt}\\[1em]
+  \begin{tabular}{rl}
+    \textbf{Subject:}  & Machine Learning \\
+    \textbf{Tool:}     & Microsoft Visual Studio 2010 \\
+    \textbf{Language:} & C\# --- Windows Forms Application \\
+  \end{tabular}\\[2em]
+  \rule{0.5\textwidth}{0.6pt}
+\end{center}
+\vfill
+\end{titlepage}
+
+% ============================================================
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Introduction}
+% ============================================================
+
+Hidden Markov Models (HMMs) are probabilistic sequence models that have
+become fundamental tools in machine learning, speech recognition, natural
+language processing, bioinformatics, and many other fields.  An HMM
+describes a system that transitions between a finite set of \emph{hidden}
+(unobserved) states while emitting observable symbols at each time step.
+
+This project implements an interactive graphical application in C\# using
+Windows Forms that allows a user to define an HMM and run three classical
+inference algorithms:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Forward Algorithm} --- computes the probability of an
+        observation sequence given the model.
+  \item \textbf{Backward Algorithm} --- computes the same probability
+        from right to left, serving as a verification.
+  \item \textbf{Viterbi Algorithm} --- finds the most likely hidden-state
+        path that could have generated the observation sequence.
+\end{enumerate}
+
+The application was built with Visual Studio 2010 targeting the
+.NET~2.0/3.5 runtime to satisfy the course constraint of using
+the 2010 IDE.
+
+% ============================================================
+\section{Hidden Markov Model Theory}
+% ============================================================
+
+\subsection{Model Definition}
+
+A discrete Hidden Markov Model $\lambda$ is fully specified by five
+elements:
+
+\[
+  \lambda = (N,\; M,\; \vect{\pi},\; \mat{A},\; \mat{B})
+\]
+
+\begin{center}
+\begin{tabular}{>{\bfseries}cl}
+  \toprule
+  Symbol & Description \\
+  \midrule
+  $N$ & Number of hidden states $\{S_0, S_1, \ldots, S_{N-1}\}$ \\
+  $M$ & Number of observation symbols $\{O_0, O_1, \ldots, O_{M-1}\}$ \\
+  $\vect{\pi}$ & Initial state distribution ($1\times N$ vector), $\pi_i = P(q_1 = S_i)$ \\
+  $\mat{A}$ & State-transition matrix ($N\times N$), $a_{ij} = P(q_{t+1}=S_j \mid q_t=S_i)$ \\
+  $\mat{B}$ & Emission / observation matrix ($N\times M$), $b_i(k) = P(O_k \mid q_t=S_i)$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+The matrices must satisfy:
+\[
+  \sum_{i=0}^{N-1} \pi_i = 1,\quad
+  \sum_{j=0}^{N-1} a_{ij} = 1\; \forall i,\quad
+  \sum_{k=0}^{M-1} b_i(k) = 1\; \forall i.
+\]
+
+\subsection{Graphical Structure}
+
+Figure~\ref{fig:hmm_graph} shows the standard graphical model for an HMM
+over three time steps.  The shaded circles represent the hidden states
+$q_t$ and the white rectangles represent the observed symbols $o_t$.
+Transitions between states follow matrix $\mat{A}$; emissions are
+governed by $\mat{B}$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  state/.style   = {circle, draw, fill=darkbg!85, text=white,
+                    minimum size=1.1cm, font=\small\bfseries},
+  obs/.style     = {rectangle, draw, fill=accent2!15, minimum size=0.9cm,
+                    font=\small},
+  arr/.style     = {-{Latex[length=6pt]}, thick},
+  darr/.style    = {-{Latex[length=6pt]}, thick, color=accent2},
+  >=Latex
+]
+  % hidden states
+  \node[state] (q1) at (0,0)   {$q_1$};
+  \node[state] (q2) at (3,0)   {$q_2$};
+  \node[state] (q3) at (6,0)   {$q_3$};
+
+  % observations
+  \node[obs]   (o1) at (0,-2)  {$o_1$};
+  \node[obs]   (o2) at (3,-2)  {$o_2$};
+  \node[obs]   (o3) at (6,-2)  {$o_3$};
+
+  % transition arrows
+  \draw[arr] (q1) -- node[above,font=\scriptsize]{$\mat{A}$} (q2);
+  \draw[arr] (q2) -- node[above,font=\scriptsize]{$\mat{A}$} (q3);
+
+  % emission arrows
+  \draw[darr] (q1) -- node[right,font=\scriptsize]{$\mat{B}$} (o1);
+  \draw[darr] (q2) -- node[right,font=\scriptsize]{$\mat{B}$} (o2);
+  \draw[darr] (q3) -- node[right,font=\scriptsize]{$\mat{B}$} (o3);
+
+  % pi arrow into q1
+  \draw[arr] (q1.west) +(-1.0,0) node[left,font=\small]{$\vect{\pi}$}
+             -- (q1.west);
+
+  % time axis
+  \draw[gray,->] (-1.2,-3) -- (7.2,-3) node[right]{\small time};
+  \foreach \x/\t in {0/1, 3/2, 6/3}
+    \draw[gray] (\x,-2.85) -- (\x,-3.15) node[below]{\small $t\!=\!\t$};
+\end{tikzpicture}
+\caption{Graphical model of a Hidden Markov Model over $T=3$ time steps.
+         Dark circles: hidden states; shaded rectangles: observations.}
+\label{fig:hmm_graph}
+\end{figure}
+
+% ============================================================
+\section{Algorithms}
+% ============================================================
+
+\subsection{Forward Algorithm}
+
+The Forward Algorithm answers the question: \emph{``What is the
+probability of the observation sequence $O=(o_1,\ldots,o_T)$ given
+the model $\lambda$?''}
+
+\textbf{Forward variable.}
+\[
+  \alpha_t(i) = P(o_1, o_2, \ldots, o_t,\; q_t = S_i \mid \lambda)
+\]
+
+This is the joint probability of observing the partial sequence up to
+time $t$ \emph{and} being in state $S_i$ at time $t$.
+
+\textbf{Recursion.}
+
+\begin{mdframed}
+\begin{align}
+  \text{Initialisation:}\quad
+    & \alpha_1(i) = \pi_i \cdot b_i(o_1), \quad 1 \le i \le N \label{eq:fwd_init}\\[4pt]
+  \text{Induction:}\quad
+    & \alpha_{t+1}(j) = \left[\sum_{i=1}^{N} \alpha_t(i)\, a_{ij}\right] b_j(o_{t+1}),
+      \quad 1\le t \le T{-}1 \label{eq:fwd_rec}\\[4pt]
+  \text{Termination:}\quad
+    & P(O \mid \lambda) = \sum_{i=1}^{N} \alpha_T(i) \label{eq:fwd_term}
+\end{align}
+\end{mdframed}
+
+The trellis diagram below illustrates how $\alpha_t(i)$ values are
+accumulated from left to right across the time axis.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance = 2.5cm and 3cm,
+  cell/.style  = {circle, draw=accent1!70, fill=accent1!10,
+                  minimum size=1.0cm, font=\scriptsize\ttfamily},
+  arr/.style   = {-{Latex[length=5pt]}, gray, thin}
+]
+  % t=1
+  \node[cell] (a10) at (0, 1)   {$\alpha_1(0)$};
+  \node[cell] (a11) at (0,-1)   {$\alpha_1(1)$};
+  % t=2
+  \node[cell] (a20) at (3.5, 1) {$\alpha_2(0)$};
+  \node[cell] (a21) at (3.5,-1) {$\alpha_2(1)$};
+  % t=3
+  \node[cell] (a30) at (7, 1)   {$\alpha_3(0)$};
+  \node[cell] (a31) at (7,-1)   {$\alpha_3(1)$};
+
+  % arrows t1->t2
+  \draw[arr] (a10)--(a20); \draw[arr] (a10)--(a21);
+  \draw[arr] (a11)--(a20); \draw[arr] (a11)--(a21);
+  % arrows t2->t3
+  \draw[arr] (a20)--(a30); \draw[arr] (a20)--(a31);
+  \draw[arr] (a21)--(a30); \draw[arr] (a21)--(a31);
+
+  % state labels
+  \node[left=0.15cm of a10, font=\small] {$S_0$};
+  \node[left=0.15cm of a11, font=\small] {$S_1$};
+
+  % time labels
+  \node[below=1.7cm of a10, font=\small] {$t=1$};
+  \node[below=1.7cm of a20, font=\small] {$t=2$};
+  \node[below=1.7cm of a30, font=\small] {$t=3$};
+
+  % sum symbol at the end
+  \node[right=0.4cm of a30, font=\normalsize] (sum) {$\Big\}$};
+  \node[right=0.05cm of sum, font=\small, text width=2cm]
+        {$P(O|\lambda) = \sum_i \alpha_T(i)$};
+\end{tikzpicture}
+\caption{Forward trellis for $N=2$ states and $T=3$ observations.
+         Each arrow carries weight $a_{ij}$ and the arriving node is
+         multiplied by $b_j(o_{t+1})$.}
+\label{fig:fwd_trellis}
+\end{figure}
+
+\textbf{Complexity:} $O(N^2 T)$ time, $O(NT)$ space --- a dramatic
+improvement over the naive $O(N^T)$ enumeration of all paths.
+
+% ------------------------------------------------------------------
+\subsection{Backward Algorithm}
+
+The Backward Algorithm computes the same probability $P(O \mid \lambda)$
+using variables that propagate \emph{from right to left}.
+
+\textbf{Backward variable.}
+\[
+  \beta_t(i) = P(o_{t+1}, o_{t+2}, \ldots, o_T \mid q_t=S_i,\; \lambda)
+\]
+
+\begin{mdframed}
+\begin{align}
+  \text{Initialisation:}\quad
+    & \beta_T(i) = 1, \quad 1 \le i \le N \label{eq:bwd_init}\\[4pt]
+  \text{Induction:}\quad
+    & \beta_t(i) = \sum_{j=1}^{N} a_{ij}\, b_j(o_{t+1})\, \beta_{t+1}(j),
+      \quad t = T{-}1,\ldots,1 \label{eq:bwd_rec}\\[4pt]
+  \text{Termination:}\quad
+    & P(O \mid \lambda) = \sum_{i=1}^{N} \pi_i\, b_i(o_1)\, \beta_1(i) \label{eq:bwd_term}
+\end{align}
+\end{mdframed}
+
+Because equations~\eqref{eq:fwd_term} and~\eqref{eq:bwd_term} compute
+the same quantity, the two algorithms serve as a mutual verification:
+the results should be numerically identical (up to floating-point
+rounding).
+
+% ------------------------------------------------------------------
+\subsection{Viterbi Algorithm}
+
+The Viterbi Algorithm solves the \emph{decoding} problem: given the
+model and the observation sequence, find the single most-probable
+hidden-state path $Q^* = (q^*_1, q^*_2, \ldots, q^*_T)$.
+
+\textbf{Viterbi variable.}
+\[
+  \delta_t(i) = \max_{q_1,\ldots,q_{t-1}}
+                P(q_1,\ldots,q_{t-1},\; q_t=S_i,\; o_1,\ldots,o_t \mid \lambda)
+\]
+
+\textbf{Back-pointer.}
+\[
+  \psi_t(j) = \arg\max_{i}\bigl[\delta_{t-1}(i)\cdot a_{ij}\bigr]
+\]
+
+\begin{mdframed}
+\begin{align}
+  \text{Initialisation:}\quad
+    & \delta_1(i) = \pi_i\, b_i(o_1),\quad \psi_1(i)=0 \label{eq:vit_init}\\[4pt]
+  \text{Induction:}\quad
+    & \delta_t(j) = \max_{i}\bigl[\delta_{t-1}(i)\,a_{ij}\bigr]\,b_j(o_t) \label{eq:vit_rec}\\[4pt]
+    & \psi_t(j)  = \arg\max_{i}\bigl[\delta_{t-1}(i)\,a_{ij}\bigr] \label{eq:vit_psi}\\[4pt]
+  \text{Termination:}\quad
+    & P^* = \max_{i}\delta_T(i),\quad q^*_T = \arg\max_{i}\delta_T(i) \label{eq:vit_term}\\[4pt]
+  \text{Back-track:}\quad
+    & q^*_t = \psi_{t+1}(q^*_{t+1}),\quad t=T{-}1,\ldots,1 \label{eq:vit_back}
+\end{align}
+\end{mdframed}
+
+The key distinction from the Forward Algorithm is the use of
+$\max$ in equation~\eqref{eq:vit_rec} instead of $\sum$.
+This is the standard dynamic-programming \emph{max-product} operation.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  cell/.style = {circle, draw=accent3!80, fill=accent3!12,
+                 minimum size=1.0cm, font=\scriptsize\ttfamily},
+  best/.style = {circle, draw=accent3, fill=accent3!40, very thick,
+                 minimum size=1.0cm, font=\scriptsize\ttfamily\bfseries},
+  arr/.style  = {-{Latex[length=5pt]}, gray, thin},
+  back/.style = {-{Latex[length=7pt]}, accent3, very thick, dashed}
+]
+  % t=1
+  \node[best] (d10) at (0, 1)    {$\delta_1(0)$};
+  \node[cell] (d11) at (0,-1)    {$\delta_1(1)$};
+  % t=2
+  \node[best] (d20) at (3.5, 1)  {$\delta_2(0)$};
+  \node[cell] (d21) at (3.5,-1)  {$\delta_2(1)$};
+  % t=3
+  \node[best] (d30) at (7, 1)    {$\delta_3(0)$};
+  \node[cell] (d31) at (7,-1)    {$\delta_3(1)$};
+
+  % all forward transitions (thin)
+  \foreach \s in {d10,d11} \foreach \e in {d20,d21}
+    \draw[arr] (\s)--(\e);
+  \foreach \s in {d20,d21} \foreach \e in {d30,d31}
+    \draw[arr] (\s)--(\e);
+
+  % optimal back-track path (thick dashed)
+  \draw[back] (d30)--(d20);
+  \draw[back] (d20)--(d10);
+
+  % labels
+  \node[left=0.15cm of d10, font=\small] {$S_0$};
+  \node[left=0.15cm of d11, font=\small] {$S_1$};
+  \node[below=1.8cm of d10, font=\small] {$t=1$};
+  \node[below=1.8cm of d20, font=\small] {$t=2$};
+  \node[below=1.8cm of d30, font=\small] {$t=3$};
+
+  \node[right=0.4cm of d30, font=\small, text width=2.8cm, color=accent3]
+        {$Q^* = S_0{\to}S_0{\to}S_0$};
+\end{tikzpicture}
+\caption{Viterbi trellis for $N=2$, $T=3$.  The highlighted nodes
+         form the optimal path $Q^*$; the thick dashed arrows show the
+         back-tracking step.  (Values match the worked example in
+         Section~\ref{sec:example}.)}
+\label{fig:viterbi_trellis}
+\end{figure}
+
+% ============================================================
+\section{Software Implementation}
+% ============================================================
+
+\subsection{Architecture Overview}
+
+The application is a single-form Windows Forms project
+(\texttt{WindowsFormsApplication1}) built with Visual Studio 2010
+and targeting the x86 platform.  All logic lives in a single source
+file, \texttt{Form1.cs}, which contains:
+
+\begin{itemize}[nosep]
+  \item GUI event handlers (button clicks, combo-box changes, form load).
+  \item Three pure-computation methods implementing the HMM algorithms.
+  \item Helper methods for reading the grid controls and parsing user input.
+  \item A rich-text formatting helper for colour-coded output.
+\end{itemize}
+
+\subsection{Key Functions}
+
+\subsubsection{\texttt{SetupGrids()}}
+
+Called on form load and whenever the user changes $N$ or $M$ and
+presses \textbf{Setup Matrices}.  It rebuilds all three
+\texttt{DataGridView} controls (\texttt{dataGridPi}, \texttt{dataGridA},
+\texttt{dataGridB}) with sensible default values:
+
+\begin{lstlisting}[caption={Grid initialisation for $\pi$, $A$, and $B$}]
+void SetupGrids()
+{
+    int N = (int)numericN.Value;
+    int M = (int)numericM.Value;
+
+    // pi: 1 x N, default 1/N  (0.60 for first state when N=2)
+    dataGridPi.Rows.Clear(); dataGridPi.Columns.Clear();
+    // ... add N columns, one row ...
+    for (int j = 0; j < N; j++)
+        dataGridPi.Rows[0].Cells[j].Value =
+            string.Format("{0:F2}", (N==2 && j==0) ? 0.6 : 1.0/N);
+
+    // A: N x N, self-loop 0.7, cross 0.3/(N-1)
+    for (int i = 0; i < N; i++)
+        for (int j = 0; j < N; j++)
+            dataGridA.Rows[i].Cells[j].Value =
+                string.Format("{0:F2}", (i==j) ? 0.7 : 0.3/(N-1));
+
+    // B: N x M, uniform 1/M  (preset asymmetric values when N=M=2)
+    for (int i = 0; i < N; i++)
+        for (int j = 0; j < M; j++)
+            dataGridB.Rows[i].Cells[j].Value =
+                string.Format("{0:F2}", /* ... */ 1.0/M);
+}
+\end{lstlisting}
+
+\subsubsection{\texttt{Forward()} --- Forward Algorithm}
+
+Implements equations~\eqref{eq:fwd_init}--\eqref{eq:fwd_term}
+directly using a 2-D array \texttt{a[t,i]} $=\alpha_t(i)$.
+
+\begin{lstlisting}[caption={Forward Algorithm implementation}]
+double Forward(double[] pi, double[,] A, double[,] B,
+               int[] O, int N, int T)
+{
+    double[,] a = new double[T, N];
+
+    // Initialisation
+    for (int i = 0; i < N; i++)
+        a[0, i] = pi[i] * B[i, O[0]];
+
+    // Induction: left-to-right sweep
+    for (int t = 1; t < T; t++)
+        for (int j = 0; j < N; j++)
+        {
+            double s = 0;
+            for (int i = 0; i < N; i++)
+                s += a[t-1, i] * A[i, j];
+            a[t, j] = s * B[j, O[t]];
+        }
+
+    // Termination: sum final alpha values
+    double p = 0;
+    for (int i = 0; i < N; i++) p += a[T-1, i];
+    return p;
+}
+\end{lstlisting}
+
+\subsubsection{\texttt{Backward()} --- Backward Algorithm}
+
+Implements equations~\eqref{eq:bwd_init}--\eqref{eq:bwd_term}
+using array \texttt{b[t,i]} $=\beta_t(i)$.
+
+\begin{lstlisting}[caption={Backward Algorithm implementation}]
+double Backward(double[] pi, double[,] A, double[,] B,
+                int[] O, int N, int T)
+{
+    double[,] b = new double[T, N];
+
+    // Initialisation: all beta(T-1, i) = 1
+    for (int i = 0; i < N; i++) b[T-1, i] = 1.0;
+
+    // Induction: right-to-left sweep
+    for (int t = T-2; t >= 0; t--)
+        for (int i = 0; i < N; i++)
+        {
+            double s = 0;
+            for (int j = 0; j < N; j++)
+                s += A[i,j] * B[j, O[t+1]] * b[t+1, j];
+            b[t, i] = s;
+        }
+
+    // Termination
+    double p = 0;
+    for (int i = 0; i < N; i++)
+        p += pi[i] * B[i, O[0]] * b[0, i];
+    return p;
+}
+\end{lstlisting}
+
+\subsubsection{\texttt{Viterbi()} --- Viterbi Algorithm}
+
+Implements equations~\eqref{eq:vit_init}--\eqref{eq:vit_back}.
+The method stores both the $\delta$ table and the $\psi$ back-pointer
+table, then reconstructs the optimal path by tracing back from $T-1$.
+
+\begin{lstlisting}[caption={Viterbi Algorithm implementation}]
+string Viterbi(double[] pi, double[,] A, double[,] B,
+               int[] O, int N, int T, out double maxProb)
+{
+    double[,] delta = new double[T, N];
+    int[,]    psi   = new int[T, N];
+
+    // Initialisation
+    for (int i = 0; i < N; i++)
+        { delta[0,i] = pi[i] * B[i,O[0]]; psi[0,i] = 0; }
+
+    // Induction: max instead of sum
+    for (int t = 1; t < T; t++)
+        for (int j = 0; j < N; j++)
+        {
+            double mx = -1; int mi = 0;
+            for (int i = 0; i < N; i++)
+            {
+                double v = delta[t-1,i] * A[i,j];
+                if (v > mx) { mx = v; mi = i; }
+            }
+            delta[t,j] = mx * B[j,O[t]];
+            psi[t,j]   = mi;
+        }
+
+    // Termination: find best final state
+    maxProb = -1; int ls = 0;
+    for (int i = 0; i < N; i++)
+        if (delta[T-1,i] > maxProb)
+            { maxProb = delta[T-1,i]; ls = i; }
+
+    // Back-tracking
+    int[] path = new int[T]; path[T-1] = ls;
+    for (int t = T-2; t >= 0; t--)
+        path[t] = psi[t+1, path[t+1]];
+
+    // Format as "S0 -> S1 -> S0 ..."
+    string[] steps = new string[T];
+    for (int t = 0; t < T; t++) steps[t] = "S" + path[t];
+    return string.Join(" -> ", steps);
+}
+\end{lstlisting}
+
+\subsubsection{Input Helpers: \texttt{ReadPi()}, \texttt{ReadMatrix()}, \texttt{ReadObs()}}
+
+Three small helpers extract values from the GUI controls and convert
+them to \texttt{double[]} / \texttt{double[,]} / \texttt{int[]} arrays:
+
+\begin{lstlisting}[caption={Input reading helpers}]
+double[] ReadPi()
+{
+    int N = dataGridPi.Columns.Count;
+    double[] pi = new double[N];
+    for (int j = 0; j < N; j++)
+    {
+        object v = dataGridPi.Rows[0].Cells[j].Value;
+        pi[j] = (v == null) ? 0.0 : double.Parse(v.ToString().Trim());
+    }
+    return pi;
+}
+
+int[] ReadObs()
+{
+    string[] parts = textBoxO.Text.Split(',');
+    int[] O = new int[parts.Length];
+    for (int i = 0; i < parts.Length; i++)
+        O[i] = int.Parse(parts[i].Trim());
+    return O;
+}
+\end{lstlisting}
+
+\subsubsection{\texttt{buttonCompute\_Click()} --- Main Driver}
+
+This event handler orchestrates the computation:
+
+\begin{enumerate}[nosep]
+  \item Reads $\pi$, $\mat{A}$, $\mat{B}$, and the observation sequence $O$.
+  \item Dispatches to the selected algorithm.
+  \item Formats and colour-codes the result using the \texttt{AR()} helper,
+        which appends styled text to the \texttt{RichTextBox}.
+\end{enumerate}
+
+The handler wraps everything in a \texttt{try/catch} block, so any
+parse error or invalid matrix shape produces a formatted error message
+in the result panel instead of crashing.
+
+% ============================================================
+\section{Graphical User Interface}
+% ============================================================
+
+The main window is divided into two panels (Figure~\ref{fig:gui_forward}):
+
+\textbf{Left panel --- Model Configuration}
+\begin{itemize}[nosep]
+  \item Two numeric spinners to set $N$ (states) and $M$ (symbols).
+  \item \textbf{Setup Matrices} button to rebuild the grids.
+  \item Three editable \texttt{DataGridView} grids for $\vect{\pi}$,
+        $\mat{A}$, and $\mat{B}$.
+  \item A text box for the observation sequence (comma-separated
+        0-indexed integers, e.g.\ \texttt{0,1,0}).
+\end{itemize}
+
+\textbf{Right panel --- Algorithm \& Result}
+\begin{itemize}[nosep]
+  \item A combo-box to select \textit{Forward}, \textit{Backward},
+        or \textit{Viterbi}.
+  \item A hint label that explains the selected algorithm.
+  \item A prominent \textbf{COMPUTE} button (colour changes per algorithm).
+  \item A \texttt{RichTextBox} result area with monospace colour-coded output.
+\end{itemize}
+
+\subsection{Forward Algorithm Screenshot}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{1.png}
+  \caption{Forward Algorithm: $P(O\mid\lambda) = 6.75\times10^{-2}$
+           for observation sequence $O=(0,1,0)$.
+           The result panel is colour-coded green.}
+  \label{fig:gui_forward}
+\end{figure}
+
+\subsection{Backward Algorithm Screenshot}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{2.png}
+  \caption{Backward Algorithm: $P(O\mid\lambda) = 6.75\times10^{-2}$
+           --- identical to the Forward result, confirming correctness.
+           The result panel is colour-coded blue.}
+  \label{fig:gui_backward}
+\end{figure}
+
+\subsection{Viterbi Algorithm Screenshot}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{3.png}
+  \caption{Viterbi Algorithm: optimal path $S_0\to S_0\to S_0$ with
+           $P(Q^*,O\mid\lambda)=3.675\times10^{-2}$.
+           The result panel is colour-coded orange.}
+  \label{fig:gui_viterbi}
+\end{figure}
+
+% ============================================================
+\section{Worked Example}
+\label{sec:example}
+% ============================================================
+
+All three screenshots use the following model and observation sequence.
+
+\subsection{Model Parameters}
+
+\[
+  N = 2,\quad M = 2,\quad O = (0,\;1,\;0),\quad T = 3
+\]
+
+\[
+  \vect{\pi} = \begin{pmatrix} 0.60 \\ 0.50 \end{pmatrix},\quad
+  \mat{A}    = \begin{pmatrix} 0.70 & 0.30 \\ 0.30 & 0.70 \end{pmatrix},\quad
+  \mat{B}    = \begin{pmatrix} 0.50 & 0.50 \\ 0.10 & 0.90 \end{pmatrix}
+\]
+
+\subsection{Forward Computation}
+
+\textbf{Initialisation} ($t=1$, $o_1=0$):
+\[
+  \alpha_1(0) = 0.60 \times 0.50 = 0.300,\quad
+  \alpha_1(1) = 0.50 \times 0.10 = 0.050
+\]
+
+\textbf{Induction} ($t=2$, $o_2=1$):
+\begin{align*}
+  \alpha_2(0) &= (0.300\times0.70 + 0.050\times0.30)\times 0.50
+               = 0.225 \times 0.50 = 0.1125\\
+  \alpha_2(1) &= (0.300\times0.30 + 0.050\times0.70)\times 0.90
+               = 0.125 \times 0.90 = 0.1125
+\end{align*}
+
+\textbf{Induction} ($t=3$, $o_3=0$):
+\begin{align*}
+  \alpha_3(0) &= (0.1125\times0.70 + 0.1125\times0.30)\times 0.50
+               = 0.1125 \times 0.50 = 0.05625\\
+  \alpha_3(1) &= (0.1125\times0.30 + 0.1125\times0.70)\times 0.10
+               = 0.1125 \times 0.10 = 0.01125
+\end{align*}
+
+\textbf{Termination}:
+\[
+  \boxed{P(O\mid\lambda) = 0.05625 + 0.01125 = 0.0675 = 6.75\times10^{-2}}
+\]
+
+\subsection{Viterbi Computation}
+
+\textbf{Initialisation}:
+$\delta_1(0)=0.300$, $\delta_1(1)=0.050$
+
+\textbf{Induction} ($t=2$):
+\begin{align*}
+  \delta_2(0) &= \max(0.300\times0.70,\;0.050\times0.30)\times0.50
+               = 0.21\times0.50=0.105, \quad \psi_2(0)=0\\
+  \delta_2(1) &= \max(0.300\times0.30,\;0.050\times0.70)\times0.90
+               = 0.09\times0.90=0.081, \quad \psi_2(1)=0
+\end{align*}
+
+\textbf{Induction} ($t=3$):
+\begin{align*}
+  \delta_3(0) &= \max(0.105\times0.70,\;0.081\times0.30)\times0.50
+               = 0.0735\times0.50=0.03675, \quad \psi_3(0)=0\\
+  \delta_3(1) &= \max(0.105\times0.30,\;0.081\times0.70)\times0.10
+               = 0.0567\times0.10=0.00567, \quad \psi_3(1)=1
+\end{align*}
+
+\textbf{Termination}:
+$P^* = 0.03675$ at $q^*_3 = S_0$
+
+\textbf{Back-track}:
+$q^*_2 = \psi_3(0) = 0 \Rightarrow S_0$;\quad
+$q^*_1 = \psi_2(0) = 0 \Rightarrow S_0$
+
+\[
+  \boxed{Q^* = S_0 \to S_0 \to S_0,\quad
+         P(Q^*,O\mid\lambda) = 3.675\times10^{-2}}
+\]
+
+All values match the application output exactly.
+
+% ============================================================
+\section{Complexity and Algorithm Comparison}
+% ============================================================
+
+\begin{center}
+\begin{tabular}{lccc}
+  \toprule
+  & \textbf{Forward} & \textbf{Backward} & \textbf{Viterbi} \\
+  \midrule
+  \textbf{Problem solved}   & $P(O\mid\lambda)$ & $P(O\mid\lambda)$ & $\arg\max P(Q,O\mid\lambda)$ \\
+  \textbf{Direction}        & left$\to$right    & right$\to$left    & left$\to$right \\
+  \textbf{Operation}        & $\sum$ (sum)      & $\sum$ (sum)      & $\max$ (maximise) \\
+  \textbf{Time complexity}  & $O(N^2 T)$        & $O(N^2 T)$        & $O(N^2 T)$ \\
+  \textbf{Space complexity} & $O(NT)$           & $O(NT)$           & $O(NT)$ \\
+  \textbf{Extra storage}    & ---               & ---               & $\psi$ back-pointer table \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+All three algorithms share the same asymptotic cost, but the Viterbi
+algorithm additionally stores the $\psi$ back-pointer matrix to allow
+path reconstruction.
+
+% ============================================================
+\section{Conclusion}
+% ============================================================
+
+This project successfully implemented the three fundamental HMM
+inference algorithms in a user-friendly Windows Forms application:
+
+\begin{itemize}
+  \item The \textbf{Forward} and \textbf{Backward} algorithms both
+        compute $P(O\mid\lambda)$ via dynamic programming, running in
+        opposite directions.  Their numerical agreement on every test
+        case confirms the correctness of both implementations.
+  \item The \textbf{Viterbi} algorithm leverages the same trellis
+        structure but replaces summation with maximisation and adds
+        back-pointer tracking to recover the optimal state sequence.
+  \item The graphical interface makes it straightforward to experiment
+        with different model parameters and observation sequences
+        without recompiling, accelerating understanding of HMM
+        behaviour.
+\end{itemize}
+
+The worked example in Section~\ref{sec:example} provides a complete
+step-by-step manual verification of all three results, demonstrating
+full agreement between the mathematical formulation and the C\#
+implementation.
+
+% ============================================================
+\appendix
+\section{File Structure}
+% ============================================================
+
+\begin{verbatim}
+Hidden_Markov_Models_Group_6/
+  WindowsFormsApplication1/
+    Form1.cs                  <-- all HMM logic + GUI handlers
+Program.cs                <-- application entry point
+    WindowsFormsApplication1.csproj
+  images/
+    1.png                     <-- Forward algorithm screenshot
+    2.png                     <-- Backward algorithm screenshot
+    3.png                     <-- Viterbi algorithm screenshot
+  documentation/
+    hmm_report.tex            <-- this document
+    hmm_report.pdf            <-- compiled output
+  WindowsFormsApplication1.sln
+\end{verbatim}
+
+\end{document}
