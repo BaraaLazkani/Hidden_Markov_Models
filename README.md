@@ -3,7 +3,7 @@
 A Windows Forms application implementing the three classical Hidden Markov Model inference algorithms: **Forward**, **Backward**, and **Viterbi**.
 
 **Subject:** Machine Learning — Group 6  
-**Authors:** Baraa Lazkani · Humam Yehia  
+**Authors:** Baraa Lazkani · Humam Yehi  
 **Tool:** Microsoft Visual Studio 2010  
 **Language:** C# (.NET 2.0/3.5, x86)
 
